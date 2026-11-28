@@ -94,7 +94,7 @@ The app reads Health Connect, so anything Health Connect already collects (for e
 
 - **HC Webhook:** URL `https://<your-host>/ingest/hc-webhook`, format JSON.
 
-Then add a header with key `Authorization` and value `Bearer <HEALTH_INGEST_TOKEN>` (the word `Bearer`, a space, then the token). Then run a sync.
+Then add a header with key `Authorization` and value `Bearer <HEALTH_INGEST_TOKEN>` (the word `Bearer`, a space, then the token), then run a sync.
 
 <details>
 <summary>Can't add a header?</summary>
@@ -112,7 +112,7 @@ Then use the path form: `https://<your-host>/ingest/hc-webhook/<HEALTH_INGEST_UR
 
 </details>
 
-Full setup for both apps: [Data sources](https://github.com/Airbloomer/health-mcp/blob/main/docs/sources.md#hc-webhook).
+Full setup: [Data sources](https://github.com/Airbloomer/health-mcp/blob/main/docs/sources.md#hc-webhook).
 
 </details>
 

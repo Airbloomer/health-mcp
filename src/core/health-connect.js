@@ -7,8 +7,7 @@ import { localDate } from "./parse.js";
  * The string keys match AndroidX EXERCISE_TYPE_STRING_TO_INT_MAP, and the
  * last name written for an id is the one toString()-style reverse map keeps
  * (`calisthenics`, `high_intensity_interval_training`, `strength_training`).
- * HC Webhook sends `exerciseType.toString()` (the decimal). Other clients
- * Companion sends that decimal as a string; its iOS app sends the name.
+ * HC Webhook sends `exerciseType.toString()` (the decimal).
  */
 const EXERCISE_TYPES = [
   ["back_extension", 13],
@@ -232,15 +231,6 @@ export function datedSample(iso, timeZone = DEFAULT_TIME_ZONE, offset = null, no
   return { ts, date };
 }
 
-export function recordOffset(record, which = "start") {
-  const meta = record?.metadata;
-  if (!isPlainObject(meta)) return null;
-  const value = which === "end"
-    ? meta.end_zone_offset || meta.start_zone_offset || meta.zone_offset
-    : meta.zone_offset || meta.start_zone_offset || meta.end_zone_offset;
-  return typeof value === "string" ? value : null;
-}
-
 export function addQuantity(points, metric, qty, units, stamp) {
   const converted = quantitySample(metric, qty, units);
   if (!stamp || !converted) return;
@@ -271,10 +261,3 @@ export function intervalKey(startTs, endTs) {
   return endTs && endTs !== startTs ? `${startTs}/${endTs}` : startTs;
 }
 
-export function unitsFromKey(key) {
-  if (key.endsWith("_mcg")) return "mcg";
-  if (key.endsWith("_mg")) return "mg";
-  if (key.endsWith("_kcal")) return "kcal";
-  if (key.endsWith("_g") || key.endsWith("_grams")) return "g";
-  return null;
-}

@@ -16,7 +16,7 @@ The parsing, aggregation, auth, HTTP handling, and read-only MCP endpoint live i
 
 `/ingest`, `/import/apple-health`, `/import/apple-health/chunk`, `/ingest/hc-webhook`, `/ingest/shortcuts`, `/summary`, and `/mcp` require `Authorization: Bearer <HEALTH_INGEST_TOKEN>`. A missing or wrong token returns `401` and `{ "error": "unauthorized" }`. Responses are JSON and send `cache-control: no-store`.
 
-The bearer header is the default and is what both Android apps can send as a custom header. `GET /summary`, `POST /mcp`, and every other route accept only that header. They never accept a token in the query string or the path, even when the value matches `HEALTH_INGEST_TOKEN`.
+The bearer header is the default and is what HC Webhook can send as a custom header. `GET /summary`, `POST /mcp`, and every other route accept only that header. They never accept a token in the query string or the path, even when the value matches `HEALTH_INGEST_TOKEN`.
 
 `POST /ingest/hc-webhook` and `POST /ingest/shortcuts` can also accept a different secret, `HEALTH_INGEST_URL_TOKEN`, when the `Authorization` header is absent. Prefer the path form, `/ingest/hc-webhook/<token>` or `/ingest/shortcuts/<token>`, over the `token` query parameter. The query form accepts only a literal `token=` key, not an encoded key such as `%74oken`. The path segment and the query value are compared raw: they are not percent-decoded or trimmed. The secret must match `^[A-Za-z0-9_-]{32,}$`. A shorter value, a space, or any other character leaves URL-token auth off. It is also left off when the value is the same as `HEALTH_INGEST_TOKEN`. It is rejected on every other route and method, including `GET` of those same paths. The comparison is constant-time. A request that sends an `Authorization` header is checked only against `HEALTH_INGEST_TOKEN`; the URL token is not a bearer credential and cannot read. An empty `HEALTH_INGEST_TOKEN` still rejects every bearer request. This process redacts `token` query values, including percent-encoded keys such as `%74oken`, and those path segments from its own error logs. Cloudflare request logs cannot be redacted that way. See [Security](security.md).
 
@@ -107,6 +107,8 @@ Records are aggregated while streaming, one running total per metric, day, and `
 Days on or after the export's `<ExportDate value="…">` are dropped. That calendar day is still in progress in the Health app, so the file only has a partial total, and the `n` from a full import is much larger than a later Health Auto Export day. Leaving the partial day out lets Health Auto Export fill it. Earlier imported days keep their record-count `n`, so they stay in place unless a later upload for that metric-day has at least as many samples. An import therefore takes precedence over a coarser Health Auto Export update for those completed days.
 
 A `<!DOCTYPE HealthData [ <!ELEMENT …> <!ATTLIST …> ]>` header from an export of Apple Health is accepted. A DOCTYPE that uses `SYSTEM`, `PUBLIC`, or `<!ENTITY` is rejected. Comments, `CDATA` sections, and the DOCTYPE subset are not scanned for records.
+
+On `POST /ingest` the order is XML or a zip exported from Apple Health, then HC Webhook, then Health Auto Export JSON.
 
 ### HC Webhook
 

@@ -877,7 +877,6 @@ async function ingestHcWebhook(req, ctx) {
 }
 
 
-
 async function ingestShortcuts(req, ctx) {
   const opened = await beginIngest(req, ctx);
   if (opened.response) return opened.response;

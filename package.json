@@ -1,6 +1,6 @@
 {
   "name": "@airbloomer/health-mcp",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Self-hosted health data endpoint. Works with data exported from Apple Health and Android Health Connect, and serves daily summaries.",
   "keywords": [
     "health-data",
