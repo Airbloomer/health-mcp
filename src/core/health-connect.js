@@ -7,7 +7,7 @@ import { localDate } from "./parse.js";
  * The string keys match AndroidX EXERCISE_TYPE_STRING_TO_INT_MAP, and the
  * last name written for an id is the one toString()-style reverse map keeps
  * (`calisthenics`, `high_intensity_interval_training`, `strength_training`).
- * HC Webhook sends `exerciseType.toString()` (the decimal). Life Dashboard
+ * HC Webhook sends `exerciseType.toString()` (the decimal). Other clients
  * Companion sends that decimal as a string; its iOS app sends the name.
  */
 const EXERCISE_TYPES = [
@@ -204,7 +204,7 @@ function titleFromSnake(name) {
     .join(" ");
 }
 
-/** `+HH:MM` / `-HH:MM` as stored on Life Dashboard record metadata. */
+/** `+HH:MM` / `-HH:MM` as stored on Health Connect record metadata. */
 function offsetTimestamp(iso, offset) {
   if (typeof offset !== "string" || !/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(offset)) return null;
   const instant = new Date(iso);
@@ -219,7 +219,7 @@ function offsetTimestamp(iso, offset) {
 /**
  * Calendar day for a Health Connect instant.
  * A numeric offset already in the timestamp wins, matching the other adapters.
- * Otherwise a Life Dashboard zone offset is applied, then `HEALTH_TIMEZONE`.
+ * Otherwise a record's own zone offset is applied, then `HEALTH_TIMEZONE`.
  */
 export function datedSample(iso, timeZone = DEFAULT_TIME_ZONE, offset = null, now = new Date()) {
   if (typeof iso !== "string" || !iso) return null;

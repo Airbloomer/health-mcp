@@ -2,7 +2,6 @@ import { aggregateDays, shouldStoreRaw, storedMetricSet } from "./aggregate.js";
 import { appleChunkError, looksLikeAppleExport, parseAppleExport } from "./apple-export.js";
 import { authed } from "./auth.js";
 import { hcWebhookError, isHcWebhook, parseHcWebhook } from "./hc-webhook.js";
-import { healthExportProError, parseHealthExportPro } from "./health-export-pro.js";
 import {
   MAX_INGEST_DATES,
   byteShares,
@@ -30,12 +29,10 @@ import {
   tooManyDatesBody,
   tooManyStatementsBody,
 } from "./ingest-guard.js";
-import { isLifeDashboard, lifeDashboardError, parseLifeDashboard } from "./life-dashboard.js";
 import { declaredContentLength, handleMcp, MCP_SERVER_NAME } from "./mcp.js";
 import { DEFAULT_TIME_ZONE, MAX_APPLE_EXPORT_BYTES, MAX_PAYLOAD_CHARS } from "./metrics.js";
 import { parse, payloadError } from "./parse.js";
 import { parseShortcuts, shortcutDays, shortcutsError, shortcutsSourcePriority } from "./shortcuts.js";
-import { parseSyncFit, syncFitError } from "./syncfit.js";
 
 export function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -46,7 +43,6 @@ export function json(body, status = 200) {
 
 function ingestKind(pathname) {
   if (pathname === "/ingest/hc-webhook" || /^\/ingest\/hc-webhook\/[^/]+$/.test(pathname)) return "hc-webhook";
-  if (pathname === "/ingest/life-dashboard" || /^\/ingest\/life-dashboard\/[^/]+$/.test(pathname)) return "life-dashboard";
   if (pathname === "/ingest/shortcuts" || /^\/ingest\/shortcuts\/[^/]+$/.test(pathname)) return "shortcuts";
   return null;
 }
@@ -371,10 +367,7 @@ export async function handleRequest(req, ctx) {
   if (url.pathname === "/ingest" && req.method === "POST") return ingest(req, ctx);
   if (url.pathname === "/import/apple-health" && req.method === "POST") return importApple(req, ctx);
   if (url.pathname === "/import/apple-health/chunk" && req.method === "POST") return importAppleChunk(req, ctx);
-  if (url.pathname === "/ingest/health-export-pro" && req.method === "POST") return ingestHealthExportPro(req, ctx);
-  if (url.pathname === "/ingest/syncfit" && req.method === "POST") return ingestSyncFit(req, ctx);
   if (ingestKind(url.pathname) === "hc-webhook" && req.method === "POST") return ingestHcWebhook(req, ctx);
-  if (ingestKind(url.pathname) === "life-dashboard" && req.method === "POST") return ingestLifeDashboard(req, ctx);
   if (ingestKind(url.pathname) === "shortcuts" && req.method === "POST") return ingestShortcuts(req, ctx);
   if (url.pathname === "/summary" && req.method === "GET") return summary(url, ctx.storage);
   if (url.pathname === "/mcp") return handleMcp(req, ctx);
@@ -817,10 +810,6 @@ async function ingest(req, ctx) {
   if (doneOnly(body)) return closeDone(req, ctx, state, size);
   const timeZone = resolveTimeZone(ctx.timeZone);
   const healthConnect = adapterOptions(ctx);
-  if (!healthExportProError(body)) return storeParsed(req, ctx, parseHealthExportPro(body, { timeZone }), text, state, { bytes: size, claim });
-  if (body?.data == null && !syncFitError(body)) return storeParsed(req, ctx, parseSyncFit(body, { timeZone }), text, state, { bytes: size, claim });
-  if (!lifeDashboardError(body, healthConnect)) return storeParsed(req, ctx, parseLifeDashboard(body, healthConnect), text, state, { bytes: size, claim });
-  if (isLifeDashboard(body)) return (await claim()) || respond({ error: "invalid_payload" }, 400, clientView(state));
   if (!hcWebhookError(body, healthConnect)) return storeParsed(req, ctx, parseHcWebhook(body, healthConnect), text, state, { bytes: size, claim });
   if (isHcWebhook(body)) return (await claim()) || respond({ error: "invalid_payload" }, 400, clientView(state));
   if (payloadError(body)) return (await claim()) || respond({ error: "invalid_payload" }, 400, clientView(state));
@@ -864,26 +853,6 @@ async function rejectDeclaredTotal(req, state) {
   return null;
 }
 
-async function ingestHealthExportPro(req, ctx) {
-  const opened = await beginIngest(req, ctx);
-  if (opened.response) return opened.response;
-  const state = opened.state;
-  state.done = headerDone(req);
-  const read = await readJsonText(req, state);
-  if (read.response) return read.response;
-  const text = read.text;
-  const claim = () => claimQuota(req, ctx, state);
-  let body;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    return (await claim()) || respond({ error: "invalid_json" }, 400, state.view);
-  }
-  markDone(state, body);
-  if (doneOnly(body)) return closeDone(req, ctx, state, read.bytes);
-  if (healthExportProError(body)) return (await claim()) || respond({ error: "invalid_payload" }, 400, state.view);
-  return storeParsed(req, ctx, parseHealthExportPro(body, { timeZone: resolveTimeZone(ctx.timeZone) }), text, state, { claim });
-}
 
 async function ingestHcWebhook(req, ctx) {
   const opened = await beginIngest(req, ctx);
@@ -907,48 +876,7 @@ async function ingestHcWebhook(req, ctx) {
   return storeParsed(req, ctx, parseHcWebhook(body, healthConnect), text, state, { claim });
 }
 
-async function ingestLifeDashboard(req, ctx) {
-  const opened = await beginIngest(req, ctx);
-  if (opened.response) return opened.response;
-  const state = opened.state;
-  state.done = headerDone(req);
-  const read = await readJsonText(req, state);
-  if (read.response) return read.response;
-  const text = read.text;
-  const claim = () => claimQuota(req, ctx, state);
-  let body;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    return (await claim()) || respond({ error: "invalid_json" }, 400, state.view);
-  }
-  markDone(state, body);
-  if (doneOnly(body)) return closeDone(req, ctx, state, read.bytes);
-  const healthConnect = adapterOptions(ctx);
-  if (lifeDashboardError(body, healthConnect)) return (await claim()) || respond({ error: "invalid_payload" }, 400, state.view);
-  return storeParsed(req, ctx, parseLifeDashboard(body, healthConnect), text, state, { claim });
-}
 
-async function ingestSyncFit(req, ctx) {
-  const opened = await beginIngest(req, ctx);
-  if (opened.response) return opened.response;
-  const state = opened.state;
-  state.done = headerDone(req);
-  const read = await readJsonText(req, state);
-  if (read.response) return read.response;
-  const text = read.text;
-  const claim = () => claimQuota(req, ctx, state);
-  let body;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    return (await claim()) || respond({ error: "invalid_json" }, 400, state.view);
-  }
-  markDone(state, body);
-  if (doneOnly(body)) return closeDone(req, ctx, state, read.bytes);
-  if (syncFitError(body)) return (await claim()) || respond({ error: "invalid_payload" }, 400, state.view);
-  return storeParsed(req, ctx, parseSyncFit(body, { timeZone: resolveTimeZone(ctx.timeZone) }), text, state, { claim });
-}
 
 async function ingestShortcuts(req, ctx) {
   const opened = await beginIngest(req, ctx);

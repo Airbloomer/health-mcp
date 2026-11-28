@@ -339,10 +339,7 @@ function chunkedRequest(pathname, { chunkSize, contentLength, bytes, limit }) {
 test("json ingest routes cancel a chunked body past the cap", async () => {
   const routes = [
     "/ingest",
-    "/ingest/health-export-pro",
-    "/ingest/syncfit",
     "/ingest/hc-webhook",
-    "/ingest/life-dashboard",
     "/ingest/shortcuts",
   ];
   const limit = 1000;
