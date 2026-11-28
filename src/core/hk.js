@@ -17,7 +17,7 @@ export const HK_QUANTITY_METRICS = Object.freeze({
 });
 
 /**
- * HKWorkoutActivityType raw values. Health Export Pro sends these integers.
+ * HKWorkoutActivityType raw values. Apple Health exports use these integers.
  * 81 is unused in HealthKit. Names are the identifier suffix.
  */
 export const HK_WORKOUT_ACTIVITY_NAMES = Object.freeze({
@@ -132,7 +132,7 @@ export function hkQuantityMetric(type) {
 
 /**
  * Display name for a workout activity. Accepts an HKWorkoutActivityType
- * string or the integer raw value Health Export Pro sends.
+ * string or the integer raw value an Apple Health export carries.
  */
 export function hkWorkoutName(type) {
   if (typeof type === "number" && Number.isFinite(type)) {
