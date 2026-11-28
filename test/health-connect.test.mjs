@@ -338,3 +338,19 @@ test("Health Connect dates and values stay inside a real window", async () => {
   assert.equal((await handleRequest(request("/ingest/hc-webhook", { body: JSON.stringify(beyond) }), edge)).status, 400);
 
 });
+
+test("the retired ingest routes authenticate nothing and route nowhere", async () => {
+  const environment = ctx(new MemoryStorage(), { urlToken: URL_SECRET });
+  for (const pathname of [
+    `/ingest/life-dashboard/${URL_SECRET}`,
+    `/ingest/syncfit/${URL_SECRET}`,
+    `/ingest/health-export-pro/${URL_SECRET}`,
+  ]) {
+    const urlToken = await handleRequest(request(pathname, { token: "", body: "{}" }), environment);
+    assert.equal(urlToken.status, 401, pathname);
+  }
+  for (const pathname of ["/ingest/life-dashboard", "/ingest/syncfit", "/ingest/health-export-pro"]) {
+    const bearer = await handleRequest(request(pathname, { body: "{}" }), environment);
+    assert.equal(bearer.status, 404, pathname);
+  }
+});
