@@ -1,10 +1,24 @@
 version: 2
 updates:
+  # Routine version bumps arrive monthly, batched into one pull request per
+  # ecosystem. Security fixes are deliberately left out of the groups below
+  # (`applies-to: version-updates`), so an advisory still opens its own pull
+  # request straight away rather than waiting for the monthly batch.
   - package-ecosystem: npm
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      npm:
+        applies-to: version-updates
+        patterns:
+          - "*"
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns:
+          - "*"
