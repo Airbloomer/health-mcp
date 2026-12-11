@@ -346,4 +346,17 @@ test("ci runs npm test on pull requests and pushes to main", () => {
   const dependabot = fs.readFileSync(new URL("../.github/dependabot.yml", import.meta.url), "utf8");
   assert.match(dependabot, /package-ecosystem:\s*npm/);
   assert.match(dependabot, /package-ecosystem:\s*github-actions/);
+  // Both groups must stay scoped to version updates. A group with no
+  // `applies-to` also covers security updates, which would hold an advisory
+  // fix back until the monthly batch. Two ecosystems, so two occurrences.
+  // Comments are stripped first: the file explains `applies-to` in prose, and
+  // counting that sentence as a setting would let the real key be deleted
+  // while the assertion still passed.
+  const settings = dependabot
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("#"))
+    .join("\n");
+  assert.equal(settings.match(/applies-to:\s*version-updates/g)?.length, 2);
+  assert.doesNotMatch(settings, /applies-to:\s*security-updates/);
+  assert.equal(settings.match(/interval:\s*monthly/g)?.length, 2);
 });
